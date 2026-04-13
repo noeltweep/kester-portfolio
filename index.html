@@ -1,0 +1,953 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Kester — Cinematographer & Editor</title>
+<meta name="description" content="Kester is an Enugu-based cinematographer, editor and colorist with 6+ years crafting visual stories across film, commercials, documentaries and music videos."/>
+<script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+html{scroll-behavior:smooth;}
+body{font-family:system-ui,-apple-system,sans-serif;background:#060606;color:#f0f0f0;min-height:100vh;overflow-x:hidden;}
+@keyframes fadeUp{from{opacity:0;transform:translateY(24px);}to{opacity:1;transform:translateY(0);}}
+@keyframes fadeIn{from{opacity:0;}to{opacity:1;}}
+@keyframes pulse{0%,100%{opacity:0.4;}50%{opacity:1;}}
+@keyframes ticker{0%{transform:translateX(0);}100%{transform:translateX(-50%);}}
+@keyframes slideIn{from{opacity:0;transform:scale(0.97);}to{opacity:1;transform:scale(1);}}
+.cursor-dot{width:8px;height:8px;background:#c9a84c;border-radius:50%;position:fixed;top:0;left:0;pointer-events:none;z-index:9999;transform:translate(-50%,-50%);}
+.cursor-ring{width:32px;height:32px;border:1px solid rgba(201,168,76,0.5);border-radius:50%;position:fixed;top:0;left:0;pointer-events:none;z-index:9998;transform:translate(-50%,-50%);transition:width 0.2s,height 0.2s,opacity 0.2s;}
+input,textarea,select{font-family:inherit;background:#161616;border:1px solid rgba(255,255,255,0.1);border-radius:8px;padding:10px 14px;font-size:13px;color:#f0f0f0;width:100%;outline:none;transition:border-color 0.2s;}
+input:focus,textarea:focus,select:focus{border-color:rgba(201,168,76,0.6);}
+button{cursor:pointer;font-family:inherit;}
+::-webkit-scrollbar{width:4px;}
+::-webkit-scrollbar-track{background:#0a0a0a;}
+::-webkit-scrollbar-thumb{background:#2a2a2a;border-radius:2px;}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);}
+
+/* ── MOBILE ── */
+@media(max-width:640px){
+  .hero-image-float{display:none!important;}
+  .hero-h1{font-size:36px!important;}
+  .hero-type{font-size:18px!important;}
+  .bts-grid{grid-template-columns:1fr!important;}
+  .bts-side{display:none!important;}
+  .about-grid{grid-template-columns:1fr!important;}
+  .nav-links{gap:14px!important;}
+  .stat-row{gap:20px!important;}
+  .cta-row{flex-direction:column!important;align-items:flex-start!important;}
+}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const {useState,useEffect,useRef,useCallback} = React;
+
+/* ─── CONSTANTS ─── */
+const G = "#c9a84c";
+const B = "rgba(255,255,255,0.07)";
+
+/* ─── BTS PHOTOS (replace URLs with your own photos) ─── */
+const BTS_PHOTOS = [
+  "https://images.unsplash.com/photo-1585016495481-8b4f1e6bc88e?w=900&q=80",
+  "https://images.unsplash.com/photo-1574717024653-61fd2cf4d44d?w=900&q=80",
+  "https://images.unsplash.com/photo-1516321497487-e288fb19713f?w=900&q=80",
+  "https://images.unsplash.com/photo-1478720568477-152d9b164e26?w=900&q=80",
+  "https://images.unsplash.com/photo-1533488765986-dfa2a9939acd?w=900&q=80",
+  "https://images.unsplash.com/photo-1524712245354-2c4e5e7121c0?w=900&q=80",
+];
+
+/* ─── BTS CAPTIONS (match order above) ─── */
+const BTS_CAPTIONS = [
+  "On set — Lagos, 2024",
+  "Behind the lens — Abuja, 2023",
+  "Low-light setup — Port Harcourt, 2023",
+  "Golden hour — Lekki, 2024",
+  "Night shoot — Lagos Island, 2022",
+  "Pre-production — Enugu, 2022",
+];
+
+/* ─── AWARDS TICKER ─── */
+const AWARDS = [
+  "Best Cinematography — Lagos Film Fest 2024",
+  "Cannes Short Film Selection 2023",
+  "Best Documentary — AMVCA 2023",
+  "Audience Award — Pan-African Film Fest 2022",
+  "Best Music Video DP — MTV Africa 2022",
+];
+
+/* ─── CATEGORY BADGE COLOURS ─── */
+const CAT_STYLE = {
+  "Film":        { bg:"#1a1226", color:"#a78bfa" },
+  "Commercial":  { bg:"#0d2117", color:"#4ade80" },
+  "Documentary": { bg:"#1c1404", color:"#fbbf24" },
+  "Music Video": { bg:"#1a0a14", color:"#f472b6" },
+  "Other":       { bg:"#1a1a1a", color:"#888"    },
+};
+
+/* ─── YOUR PROJECTS
+     Replace these with your own. For each project:
+     - title:    Project name
+     - category: "Film" | "Commercial" | "Documentary" | "Music Video" | "Other"
+     - ytUrl:    Paste your YouTube UNLISTED link here
+     - client:   Client name
+     - year:     "2024" etc.
+     - role:     Your credit
+     - duration: "3:45" or "12 min"
+     - desc:     Short paragraph about the project
+─── */
+const INITIAL_PROJECTS = [
+  {
+    id:1, title:"Echoes of Lagos", category:"Film",
+    ytUrl:"https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+    client:"Nile Films", year:"2024", role:"Director of Photography",
+    duration:"12 min", desc:"A short film tracing three musicians across Lagos over a single night. Shot entirely on anamorphic lenses to capture the cinematic soul of the city."
+  },
+  {
+    id:2, title:"MTN — Connect campaign", category:"Commercial",
+    ytUrl:"https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+    client:"MTN Nigeria", year:"2024", role:"DP & Editor",
+    duration:"0:58", desc:"Nationwide brand campaign celebrating human connection. Filmed across five Nigerian cities in seven days."
+  },
+  {
+    id:3, title:"The craftsmen", category:"Documentary",
+    ytUrl:"https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+    client:"Independent", year:"2023", role:"Director, DP & Editor",
+    duration:"28 min", desc:"Portrait of four artisans keeping traditional crafts alive in modern Nigeria — weaving, blacksmithing, pottery and woodcarving."
+  },
+  {
+    id:4, title:"Burna Boy — Alone", category:"Music Video",
+    ytUrl:"https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+    client:"Spaceship Ent.", year:"2023", role:"Director of Photography",
+    duration:"3:45", desc:"Visual narrative set across coastal Nigeria, heavy use of practical golden-hour light and long lens compression."
+  },
+  {
+    id:5, title:"Heineken — Match day", category:"Commercial",
+    ytUrl:"https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+    client:"Heineken Nigeria", year:"2023", role:"DP",
+    duration:"1:00", desc:"High energy commercial shot at a live match, blending crowd energy with intimate player moments."
+  },
+  {
+    id:6, title:"Daughters of the delta", category:"Documentary",
+    ytUrl:"https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+    client:"NTA / UNDP", year:"2022", role:"Director & DP",
+    duration:"42 min", desc:"Award-winning documentary following women rebuilding communities in the Niger Delta."
+  },
+];
+
+/* ─── HELPERS ─── */
+function getYTId(url){
+  try{
+    const u = new URL(url);
+    if(u.hostname.includes("youtu.be")) return u.pathname.slice(1).split("?")[0];
+    return u.searchParams.get("v") || "";
+  } catch { return ""; }
+}
+
+function Badge({cat}){
+  const s = CAT_STYLE[cat] || CAT_STYLE["Other"];
+  return(
+    <span style={{fontSize:10,fontWeight:500,letterSpacing:"0.07em",textTransform:"uppercase",
+      background:s.bg,color:s.color,padding:"3px 9px",borderRadius:4,whiteSpace:"nowrap"}}>
+      {cat}
+    </span>
+  );
+}
+
+/* ─── CUSTOM CURSOR ─── */
+function CustomCursor(){
+  const dot  = useRef(null);
+  const ring = useRef(null);
+  const pos  = useRef({x:0,y:0});
+  const tgt  = useRef({x:0,y:0});
+  useEffect(()=>{
+    const move = e => { tgt.current = {x:e.clientX, y:e.clientY}; };
+    const over = e => {
+      const h = e.target.closest("button,a,[data-hover]");
+      if(dot.current)  dot.current.style.transform  = h?"translate(-50%,-50%) scale(2)":"translate(-50%,-50%) scale(1)";
+      if(ring.current){ ring.current.style.width = h?"56px":"32px"; ring.current.style.height = h?"56px":"32px"; ring.current.style.opacity = h?"0.4":"1"; }
+    };
+    window.addEventListener("mousemove", move);
+    window.addEventListener("mouseover", over);
+    let raf;
+    const tick = () => {
+      pos.current.x += (tgt.current.x - pos.current.x) * 0.12;
+      pos.current.y += (tgt.current.y - pos.current.y) * 0.12;
+      if(dot.current){  dot.current.style.left  = tgt.current.x+"px"; dot.current.style.top  = tgt.current.y+"px"; }
+      if(ring.current){ ring.current.style.left = pos.current.x+"px"; ring.current.style.top = pos.current.y+"px"; }
+      raf = requestAnimationFrame(tick);
+    };
+    tick();
+    return()=>{ window.removeEventListener("mousemove",move); window.removeEventListener("mouseover",over); cancelAnimationFrame(raf); };
+  },[]);
+  return(<>
+    <div ref={dot}  className="cursor-dot"/>
+    <div ref={ring} className="cursor-ring"/>
+  </>);
+}
+
+/* ─── GRAIN OVERLAY ─── */
+function Grain(){
+  return(
+    <div style={{position:"fixed",inset:0,pointerEvents:"none",zIndex:50,opacity:0.03,
+      backgroundImage:"url(\"data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E\")",
+      backgroundSize:"128px 128px"}}/>
+  );
+}
+
+/* ─── NAV ─── */
+function Nav({page, setPage}){
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(()=>{ const h=()=>setScrolled(window.scrollY>40); window.addEventListener("scroll",h); return()=>window.removeEventListener("scroll",h); },[]);
+  return(
+    <nav style={{display:"flex",justifyContent:"space-between",alignItems:"center",padding:"16px 32px",
+      borderBottom:scrolled?`1px solid ${B}`:"1px solid transparent",
+      background:scrolled?"rgba(6,6,6,0.96)":"transparent",
+      position:"sticky",top:0,zIndex:100,transition:"all 0.3s"}}>
+      <span style={{fontSize:13,fontWeight:500,letterSpacing:"0.12em",color:G,cursor:"pointer"}} onClick={()=>setPage("home")}>
+        KESTER VISUALS
+      </span>
+      <div className="nav-links" style={{display:"flex",gap:28,alignItems:"center"}}>
+        {["work","about","contact"].map(p=>(
+          <button key={p} onClick={()=>setPage(p)} data-hover
+            style={{background:"none",border:"none",fontSize:13,color:page===p?"#f0f0f0":"#555",
+              fontWeight:page===p?500:400,letterSpacing:"0.05em",
+              borderBottom:page===p?`1px solid ${G}`:"1px solid transparent",
+              paddingBottom:2,textTransform:"capitalize",transition:"color 0.2s"}}>
+            {p}
+          </button>
+        ))}
+        <button onClick={()=>setPage("admin")} data-hover
+          style={{background:"none",border:`1px solid ${B}`,color:"#444",fontSize:11,
+            padding:"5px 14px",borderRadius:20,letterSpacing:"0.06em",transition:"all 0.2s"}}>
+          Manage
+        </button>
+      </div>
+    </nav>
+  );
+}
+
+/* ─── HERO ─── */
+function Hero({setPage}){
+  const [mp, setMp] = useState({x:0,y:0});
+  const ref = useRef(null);
+  const WORDS = ["Cinematographer.","Editor.","Colorist.","Storyteller."];
+  const [wordI, setWordI]   = useState(0);
+  const [charI, setCharI]   = useState(0);
+  const [del,   setDel]     = useState(false);
+  const [shown, setShown]   = useState("");
+
+  useEffect(()=>{
+    let t;
+    const w = WORDS[wordI];
+    if(!del && charI <= w.length){
+      setShown(w.slice(0,charI));
+      t = setTimeout(()=>setCharI(c=>c+1), 80);
+    } else if(!del && charI > w.length){
+      t = setTimeout(()=>setDel(true), 1400);
+    } else if(del && charI >= 0){
+      setShown(w.slice(0,charI));
+      t = setTimeout(()=>setCharI(c=>c-1), 40);
+    } else {
+      setDel(false); setWordI(i=>(i+1)%WORDS.length); setCharI(0);
+    }
+    return()=>clearTimeout(t);
+  },[charI, del, wordI]);
+
+  const onMove = useCallback(e=>{
+    if(!ref.current) return;
+    const r = ref.current.getBoundingClientRect();
+    setMp({x:(e.clientX-r.left)/r.width-0.5, y:(e.clientY-r.top)/r.height-0.5});
+  },[]);
+
+  return(
+    <div ref={ref} onMouseMove={onMove}
+      style={{minHeight:"90vh",display:"flex",flexDirection:"column",justifyContent:"center",
+        padding:"80px 32px 60px",position:"relative",overflow:"hidden"}}>
+
+      {/* ambient blobs */}
+      <div style={{position:"absolute",inset:0,overflow:"hidden",pointerEvents:"none"}}>
+        {[...Array(5)].map((_,i)=>(
+          <div key={i} style={{position:"absolute",borderRadius:"50%",
+            background:`rgba(201,168,76,${0.015+i*0.008})`,
+            width:`${180+i*120}px`,height:`${180+i*120}px`,
+            left:`${10+i*15}%`,top:`${20+i*10}%`,
+            transform:`translate(${mp.x*(-12-i*6)}px,${mp.y*(-8-i*4)}px)`,
+            transition:"transform 0.6s ease",filter:"blur(60px)"}}/>
+        ))}
+
+        {/* floating image panel */}
+        <div className="hero-image-float" style={{position:"absolute",right:"7%",top:"15%",width:380,height:280,
+          borderRadius:12,overflow:"hidden",
+          transform:`perspective(900px) rotateY(${mp.x*-6}deg) rotateX(${mp.y*4}deg)`,
+          transition:"transform 0.4s ease",border:`1px solid rgba(255,255,255,0.08)`}}>
+          <img src={BTS_PHOTOS[0]} alt="on set" style={{width:"100%",height:"100%",objectFit:"cover",opacity:0.35,filter:"saturate(0.6)"}}/>
+          <div style={{position:"absolute",inset:0,background:"linear-gradient(135deg,rgba(6,6,6,0.5),transparent)"}}/>
+          <div style={{position:"absolute",bottom:12,left:14,fontSize:10,color:"rgba(255,255,255,0.3)",letterSpacing:"0.08em"}}>BEHIND THE LENS</div>
+        </div>
+
+        {/* small secondary float */}
+        <div className="hero-image-float" style={{position:"absolute",right:"5%",top:"63%",width:160,height:110,
+          borderRadius:8,overflow:"hidden",
+          transform:`perspective(900px) rotateY(${mp.x*-4}deg) rotateX(${mp.y*3}deg)`,
+          transition:"transform 0.5s ease",border:`1px solid rgba(255,255,255,0.06)`}}>
+          <img src={BTS_PHOTOS[2]} alt="" style={{width:"100%",height:"100%",objectFit:"cover",opacity:0.25,filter:"saturate(0.5)"}}/>
+        </div>
+      </div>
+
+      {/* text */}
+      <div style={{maxWidth:680,position:"relative",zIndex:2}}>
+        <div style={{fontSize:11,letterSpacing:"0.14em",color:G,textTransform:"uppercase",marginBottom:20,
+          animation:"fadeUp 0.6s ease both",display:"flex",alignItems:"center",gap:10}}>
+          <span style={{width:24,height:1,background:G,display:"inline-block"}}/>
+          Enugu, Nigeria · Available for hire
+        </div>
+
+        <h1 className="hero-h1" style={{fontSize:58,fontWeight:500,lineHeight:1.08,marginBottom:16,
+          letterSpacing:"-0.025em",animation:"fadeUp 0.7s 0.1s ease both"}}>
+          Crafting images<br/>
+          <span style={{color:"#333"}}>that stay with you.</span>
+        </h1>
+
+        <div style={{height:44,marginBottom:28,animation:"fadeUp 0.7s 0.2s ease both"}}>
+          <span className="hero-type" style={{fontSize:22,fontWeight:400,color:"#888"}}>
+            {shown}<span style={{color:G,animation:"pulse 1s infinite"}}>|</span>
+          </span>
+        </div>
+
+        <p style={{fontSize:15,color:"#555",lineHeight:1.85,maxWidth:460,marginBottom:36,animation:"fadeUp 0.7s 0.3s ease both"}}>
+          Six years shaping visual stories across film, commercials, documentaries and music videos across Africa and beyond.
+        </p>
+
+        <div style={{display:"flex",gap:12,flexWrap:"wrap",animation:"fadeUp 0.7s 0.4s ease both"}}>
+          <button onClick={()=>setPage("work")} data-hover
+            style={{background:"#f0f0f0",color:"#060606",border:"none",padding:"13px 28px",borderRadius:6,fontSize:13,fontWeight:500,transition:"background 0.2s"}}
+            onMouseEnter={e=>e.currentTarget.style.background=G}
+            onMouseLeave={e=>e.currentTarget.style.background="#f0f0f0"}>
+            View all work
+          </button>
+          <button onClick={()=>setPage("contact")} data-hover
+            style={{background:"none",color:"#f0f0f0",border:"1px solid rgba(255,255,255,0.14)",padding:"13px 28px",borderRadius:6,fontSize:13,transition:"border-color 0.2s,color 0.2s"}}
+            onMouseEnter={e=>{e.currentTarget.style.borderColor=G;e.currentTarget.style.color=G;}}
+            onMouseLeave={e=>{e.currentTarget.style.borderColor="rgba(255,255,255,0.14)";e.currentTarget.style.color="#f0f0f0";}}>
+            Get in touch
+          </button>
+        </div>
+      </div>
+
+      {/* stats */}
+      <div className="stat-row" style={{position:"absolute",bottom:36,left:32,display:"flex",gap:32,zIndex:2}}>
+        {[["47","Projects"],["6+","Years"],["23","Clients"]].map(([n,l])=>(
+          <div key={l} style={{animation:"fadeUp 0.7s 0.55s ease both"}}>
+            <div style={{fontSize:22,fontWeight:500}}>{n}</div>
+            <div style={{fontSize:11,color:"#444",letterSpacing:"0.06em"}}>{l}</div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/* ─── AWARDS TICKER ─── */
+function Ticker(){
+  return(
+    <div style={{borderTop:`1px solid ${B}`,borderBottom:`1px solid ${B}`,padding:"14px 0",overflow:"hidden"}}>
+      <div style={{display:"flex",animation:"ticker 26s linear infinite",whiteSpace:"nowrap",width:"max-content"}}>
+        {[...AWARDS,...AWARDS].map((a,i)=>(
+          <span key={i} style={{fontSize:12,color:"#444",letterSpacing:"0.05em",paddingRight:60,
+            display:"inline-flex",alignItems:"center",gap:14}}>
+            <span style={{width:4,height:4,borderRadius:"50%",background:G,display:"inline-block",flexShrink:0}}/>
+            {a}
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/* ─── BTS SLIDESHOW ─── */
+function BTSSlideshow(){
+  const [cur,  setCur]   = useState(0);
+  const [fade, setFade]  = useState(false);
+
+  useEffect(()=>{
+    const t = setInterval(()=>{
+      setFade(true);
+      setTimeout(()=>{ setCur(c=>(c+1)%BTS_PHOTOS.length); setFade(false); }, 400);
+    }, 3600);
+    return()=>clearInterval(t);
+  },[]);
+
+  const go = i => { if(i===cur) return; setFade(true); setTimeout(()=>{ setCur(i); setFade(false); }, 400); };
+
+  return(
+    <div style={{padding:"64px 32px",borderBottom:`1px solid ${B}`}}>
+      <div style={{display:"flex",alignItems:"baseline",justifyContent:"space-between",marginBottom:28}}>
+        <div>
+          <p style={{fontSize:11,letterSpacing:"0.1em",textTransform:"uppercase",color:"#444",marginBottom:6}}>Behind the lens</p>
+          <h2 style={{fontSize:26,fontWeight:500}}>On set & in the field</h2>
+        </div>
+        <div style={{display:"flex",gap:6}}>
+          {BTS_PHOTOS.map((_,i)=>(
+            <button key={i} onClick={()=>go(i)} data-hover
+              style={{width:i===cur?24:6,height:6,borderRadius:3,padding:0,border:"none",
+                background:i===cur?G:"rgba(255,255,255,0.15)",transition:"all 0.3s"}}/>
+          ))}
+        </div>
+      </div>
+
+      <div className="bts-grid" style={{display:"grid",gridTemplateColumns:"2fr 1fr",gap:12,height:400}}>
+        {/* main */}
+        <div style={{position:"relative",borderRadius:12,overflow:"hidden",background:"#111"}}>
+          <img src={BTS_PHOTOS[cur]} alt={BTS_CAPTIONS[cur]}
+            style={{width:"100%",height:"100%",objectFit:"cover",opacity:fade?0:0.75,
+              transition:"opacity 0.4s",filter:"saturate(0.7)"}}/>
+          <div style={{position:"absolute",inset:0,background:"linear-gradient(to top,rgba(6,6,6,0.7) 0%,transparent 55%)"}}/>
+          <div style={{position:"absolute",bottom:18,left:20}}>
+            <p style={{fontSize:12,color:"rgba(255,255,255,0.55)",letterSpacing:"0.06em"}}>{BTS_CAPTIONS[cur]}</p>
+          </div>
+          <div style={{position:"absolute",top:16,right:16,width:38,height:38,borderRadius:"50%",
+            border:"1px solid rgba(255,255,255,0.15)",display:"flex",alignItems:"center",
+            justifyContent:"center",background:"rgba(0,0,0,0.4)"}}>
+            <div style={{width:0,height:0,borderTop:"6px solid transparent",borderBottom:"6px solid transparent",
+              borderLeft:"10px solid rgba(255,255,255,0.65)",marginLeft:2}}/>
+          </div>
+        </div>
+
+        {/* side */}
+        <div className="bts-side" style={{display:"flex",flexDirection:"column",gap:12}}>
+          {[1,2].map(off=>{
+            const idx=(cur+off)%BTS_PHOTOS.length;
+            return(
+              <div key={idx} onClick={()=>go(idx)} data-hover
+                style={{flex:1,borderRadius:10,overflow:"hidden",background:"#111",position:"relative",cursor:"pointer"}}>
+                <img src={BTS_PHOTOS[idx]} alt="" style={{width:"100%",height:"100%",objectFit:"cover",
+                  opacity:0.4,transition:"opacity 0.3s",filter:"saturate(0.5)"}}
+                  onMouseEnter={e=>e.currentTarget.style.opacity="0.65"}
+                  onMouseLeave={e=>e.currentTarget.style.opacity="0.4"}/>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ─── PROJECT CARD ─── */
+function ProjectCard({project, onClick}){
+  const [hov,  setHov]  = useState(false);
+  const [tx,   setTx]   = useState(0);
+  const [ty,   setTy]   = useState(0);
+  const ytId  = getYTId(project.ytUrl||"");
+  const thumb = ytId ? `https://img.youtube.com/vi/${ytId}/mqdefault.jpg` : null;
+
+  const onMove = e=>{
+    const r = e.currentTarget.getBoundingClientRect();
+    setTx(((e.clientX-r.left)/r.width-0.5)*10);
+    setTy(((e.clientY-r.top)/r.height-0.5)*-10);
+  };
+
+  return(
+    <div onClick={()=>onClick(project)} data-hover
+      onMouseEnter={()=>setHov(true)}
+      onMouseLeave={()=>{setHov(false);setTx(0);setTy(0);}}
+      onMouseMove={onMove}
+      style={{background:"#111",borderRadius:12,overflow:"hidden",
+        border:`1px solid ${hov?"rgba(201,168,76,0.25)":"rgba(255,255,255,0.07)"}`,cursor:"pointer",
+        transform:hov?`perspective(600px) rotateY(${tx}deg) rotateX(${ty}deg) translateY(-4px) scale(1.02)`:
+                      "perspective(600px) rotateY(0deg) rotateX(0deg) translateY(0) scale(1)",
+        transition:"transform 0.25s ease,border-color 0.2s",willChange:"transform"}}>
+
+      <div style={{position:"relative",paddingBottom:"56.25%",overflow:"hidden",background:"#1a1a1a"}}>
+        {thumb
+          ? <img src={thumb} alt={project.title}
+              style={{position:"absolute",inset:0,width:"100%",height:"100%",objectFit:"cover",
+                opacity:hov?0.8:0.5,transition:"opacity 0.3s,transform 0.4s",
+                transform:hov?"scale(1.06)":"scale(1)",filter:"saturate(0.7)"}}/>
+          : <div style={{position:"absolute",inset:0,display:"flex",alignItems:"center",justifyContent:"center"}}>
+              <span style={{fontSize:24,color:"#2a2a2a"}}>▶</span>
+            </div>
+        }
+        <div style={{position:"absolute",inset:0,
+          background:"linear-gradient(to top,rgba(6,6,6,0.8) 0%,transparent 60%)",
+          opacity:hov?1:0.4,transition:"opacity 0.3s"}}/>
+        <div style={{position:"absolute",top:10,left:10}}><Badge cat={project.category}/></div>
+        {project.duration&&
+          <div style={{position:"absolute",bottom:10,right:10,fontSize:10,color:"rgba(255,255,255,0.5)",
+            background:"rgba(0,0,0,0.6)",padding:"2px 7px",borderRadius:4}}>
+            {project.duration}
+          </div>}
+        <div style={{position:"absolute",inset:0,display:"flex",alignItems:"center",justifyContent:"center",
+          opacity:hov?1:0,transition:"opacity 0.25s"}}>
+          <div style={{width:48,height:48,borderRadius:"50%",background:"rgba(255,255,255,0.92)",
+            display:"flex",alignItems:"center",justifyContent:"center",
+            transform:hov?"scale(1)":"scale(0.7)",transition:"transform 0.25s"}}>
+            <div style={{width:0,height:0,borderTop:"10px solid transparent",
+              borderBottom:"10px solid transparent",borderLeft:"17px solid #111",marginLeft:3}}/>
+          </div>
+        </div>
+      </div>
+
+      <div style={{padding:"14px 16px"}}>
+        <p style={{fontSize:14,fontWeight:500,color:"#f0f0f0",marginBottom:4,lineHeight:1.3}}>{project.title}</p>
+        <p style={{fontSize:11,color:"#555"}}>{project.client}{project.client&&project.year?" · ":""}{project.year}</p>
+      </div>
+    </div>
+  );
+}
+
+/* ─── WORK PAGE ─── */
+function WorkPage({projects, onSelect}){
+  const [active, setActive] = useState("All");
+  const cats = ["All","Film","Commercial","Documentary","Music Video","Other"]
+    .filter(c => c==="All" || projects.some(p=>p.category===c));
+  const list = active==="All" ? projects : projects.filter(p=>p.category===active);
+
+  return(
+    <div style={{padding:"40px 32px",animation:"fadeIn 0.4s ease"}}>
+      <p style={{fontSize:11,letterSpacing:"0.1em",textTransform:"uppercase",color:"#444",marginBottom:20}}>All work</p>
+      <div style={{display:"flex",gap:8,flexWrap:"wrap",marginBottom:32}}>
+        {cats.map(c=>(
+          <button key={c} onClick={()=>setActive(c)} data-hover
+            style={{background:active===c?"#f0f0f0":"none",color:active===c?"#060606":"#555",
+              border:`1px solid ${active===c?"#f0f0f0":"rgba(255,255,255,0.1)"}`,
+              padding:"7px 18px",borderRadius:20,fontSize:12,fontWeight:active===c?500:400,
+              transition:"all 0.2s"}}>
+            {c}
+          </button>
+        ))}
+      </div>
+      {list.length===0
+        ? <div style={{textAlign:"center",padding:"80px 0",color:"#333"}}><p style={{fontSize:14}}>No projects yet.</p></div>
+        : <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(270px,1fr))",gap:16}}>
+            {list.map((p,i)=>(
+              <div key={p.id} style={{animation:`fadeUp 0.5s ${i*0.06}s ease both`}}>
+                <ProjectCard project={p} onClick={onSelect}/>
+              </div>
+            ))}
+          </div>
+      }
+    </div>
+  );
+}
+
+/* ─── VIDEO MODAL ─── */
+function VideoModal({project, onClose}){
+  if(!project) return null;
+  const ytId = getYTId(project.ytUrl||"");
+  return(
+    <div style={{padding:"32px",maxWidth:860,margin:"0 auto",animation:"slideIn 0.35s ease"}}>
+      <button onClick={onClose} data-hover
+        style={{background:"none",border:"none",color:"#555",fontSize:13,marginBottom:24,
+          display:"flex",alignItems:"center",gap:8,padding:0,transition:"color 0.2s"}}
+        onMouseEnter={e=>e.currentTarget.style.color="#f0f0f0"}
+        onMouseLeave={e=>e.currentTarget.style.color="#555"}>
+        ← Back to work
+      </button>
+
+      <div style={{borderRadius:14,overflow:"hidden",marginBottom:24,background:"#111",
+        position:"relative",paddingBottom:"56.25%"}}>
+        {ytId
+          ? <iframe src={`https://www.youtube.com/embed/${ytId}`}
+              style={{position:"absolute",inset:0,width:"100%",height:"100%",border:"none"}}
+              allow="autoplay;fullscreen" allowFullScreen title={project.title}/>
+          : <div style={{position:"absolute",inset:0,display:"flex",alignItems:"center",
+              justifyContent:"center",flexDirection:"column",gap:8}}>
+              <p style={{color:"#444",fontSize:14}}>No YouTube link added yet.</p>
+              <p style={{color:"#333",fontSize:12}}>Add one in the Manage panel.</p>
+            </div>
+        }
+      </div>
+
+      <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",
+        flexWrap:"wrap",gap:12,marginBottom:14}}>
+        <div>
+          <h2 style={{fontSize:26,fontWeight:500,marginBottom:8}}>{project.title}</h2>
+          <Badge cat={project.category}/>
+        </div>
+        <div style={{textAlign:"right"}}>
+          <p style={{fontSize:13,color:G,marginBottom:2}}>{project.client}</p>
+          <p style={{fontSize:12,color:"#444"}}>{project.year}{project.duration?` · ${project.duration}`:""}</p>
+        </div>
+      </div>
+
+      {project.desc && <p style={{fontSize:14,color:"#777",lineHeight:1.85,marginBottom:24}}>{project.desc}</p>}
+
+      <div style={{display:"flex",gap:24,borderTop:`1px solid ${B}`,paddingTop:20,flexWrap:"wrap"}}>
+        {[["Role",project.role],["Client",project.client],["Year",project.year]]
+          .filter(([,v])=>v)
+          .map(([k,v])=>(
+            <div key={k}>
+              <p style={{fontSize:10,color:"#333",letterSpacing:"0.08em",textTransform:"uppercase",marginBottom:4}}>{k}</p>
+              <p style={{fontSize:13,color:"#ccc"}}>{v}</p>
+            </div>
+          ))}
+      </div>
+    </div>
+  );
+}
+
+/* ─── ABOUT PAGE ─── */
+function AboutPage(){
+  const skills=[["Cinematography",92],["Color Grading",88],["Editing",85],["Directing",78],["Drone OP",70]];
+  return(
+    <div style={{padding:"40px 32px",animation:"fadeIn 0.4s ease"}}>
+      <div className="about-grid" style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:48,maxWidth:900}}>
+        <div>
+          <p style={{fontSize:11,letterSpacing:"0.1em",textTransform:"uppercase",color:"#444",marginBottom:20}}>About me</p>
+          <div style={{width:88,height:88,borderRadius:"50%",overflow:"hidden",marginBottom:20,
+            border:`1px solid ${B}`,background:"#1a1a1a"}}>
+            {/* Replace this with your own photo */}
+            <img src={BTS_PHOTOS[4]} alt="Kester visuals"
+              style={{width:"100%",height:"100%",objectFit:"cover",filter:"saturate(0.5)",opacity:0.8}}/>
+          </div>
+          <h2 style={{fontSize:24,fontWeight:500,marginBottom:6}}>Kester Visuals</h2>
+          <p style={{fontSize:13,color:G,marginBottom:16,letterSpacing:"0.04em"}}>Cinematographer · Editor · Colorist</p>
+          <p style={{fontSize:14,color:"#666",lineHeight:1.9,marginBottom:14}}>
+            I'm a visual storyteller with over six years of experience crafting images for film,
+            advertising, documentaries and music videos. My work spans the full production pipeline —
+            from pre-production through to editing and color grading.
+          </p>
+          <p style={{fontSize:14,color:"#555",lineHeight:1.9,marginBottom:28}}>
+            Every project deserves a distinct visual language. Whether it's the intimacy of a
+            documentary interview or the kinetic energy of a commercial, I bring the same obsession
+            with light, composition and movement.
+          </p>
+          <div style={{display:"flex",gap:12,flexWrap:"wrap"}}>
+            {[["47","Projects"],["6+","Years"],["23","Clients"]].map(([n,l])=>(
+              <div key={l} style={{background:"#111",border:`1px solid ${B}`,borderRadius:10,
+                padding:"14px 18px",textAlign:"center"}}>
+                <p style={{fontSize:22,fontWeight:500}}>{n}</p>
+                <p style={{fontSize:11,color:"#444",marginTop:4}}>{l}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div>
+          <p style={{fontSize:11,letterSpacing:"0.1em",textTransform:"uppercase",color:"#444",marginBottom:20}}>Skills</p>
+          <div style={{display:"flex",flexDirection:"column",gap:16,marginBottom:32}}>
+            {skills.map(([s,v])=>(
+              <div key={s}>
+                <div style={{display:"flex",justifyContent:"space-between",fontSize:13,color:"#888",marginBottom:6}}>
+                  <span>{s}</span><span style={{color:"#444"}}>{v}%</span>
+                </div>
+                <div style={{height:2,background:"#1a1a1a",borderRadius:2,overflow:"hidden"}}>
+                  <div style={{height:"100%",width:`${v}%`,background:`linear-gradient(to right,${G},rgba(201,168,76,0.35))`,borderRadius:2}}/>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <p style={{fontSize:11,letterSpacing:"0.1em",textTransform:"uppercase",color:"#444",marginBottom:14}}>Services</p>
+          <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:8}}>
+            {["Cinematography","Video editing","Color grading","Documentary","Commercials","Music videos","Short films","Pre-production"].map(s=>(
+              <div key={s} data-hover
+                style={{border:`1px solid ${B}`,borderRadius:8,padding:"9px 12px",fontSize:12,
+                  color:"#777",display:"flex",alignItems:"center",gap:8,
+                  transition:"border-color 0.2s,color 0.2s",cursor:"default"}}
+                onMouseEnter={e=>{e.currentTarget.style.borderColor="rgba(201,168,76,0.3)";e.currentTarget.style.color="#f0f0f0";}}
+                onMouseLeave={e=>{e.currentTarget.style.borderColor=B;e.currentTarget.style.color="#777";}}>
+                <span style={{width:4,height:4,borderRadius:"50%",background:G,flexShrink:0}}/>
+                {s}
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ─── CONTACT PAGE ─── */
+function ContactPage(){
+  const [sent, setSent] = useState(false);
+  const [f, setF] = useState({name:"",email:"",type:"",message:""});
+  const up = k => e => setF(x=>({...x,[k]:e.target.value}));
+
+  /* Replace these with your real contact details */
+  const CONTACTS = [
+    ["Email",    "kolorsstudio@gmail.com"],
+    ["Phone",    "+234 707 311 6747"],
+    ["Instagram","@kestervisuals"],
+    ["Location", "Enugu, Nigeria"],
+  ];
+
+  return(
+    <div style={{padding:"40px 32px",maxWidth:540,animation:"fadeIn 0.4s ease"}}>
+      <p style={{fontSize:11,letterSpacing:"0.1em",textTransform:"uppercase",color:"#444",marginBottom:14}}>Get in touch</p>
+      <h2 style={{fontSize:24,fontWeight:500,marginBottom:8}}>Let's work together.</h2>
+      <p style={{fontSize:14,color:"#555",marginBottom:28,lineHeight:1.7}}>Have a project in mind? Send a message and I'll get back within 24 hours.</p>
+
+      {sent
+        ? <div style={{background:"#0a1f0a",border:"1px solid rgba(74,222,128,0.15)",borderRadius:12,
+            padding:"32px",textAlign:"center",animation:"fadeUp 0.4s ease"}}>
+            <div style={{width:44,height:44,borderRadius:"50%",background:"rgba(74,222,128,0.1)",
+              border:"1px solid rgba(74,222,128,0.2)",display:"flex",alignItems:"center",
+              justifyContent:"center",margin:"0 auto 16px",fontSize:20,color:"#4ade80"}}>✓</div>
+            <p style={{fontSize:16,fontWeight:500,marginBottom:6}}>Message sent!</p>
+            <p style={{fontSize:13,color:"#555"}}>I'll be in touch soon.</p>
+          </div>
+        : <div style={{display:"flex",flexDirection:"column",gap:12}}>
+            <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:12}}>
+              <input placeholder="Your name" value={f.name} onChange={up("name")}/>
+              <input placeholder="Email address" type="email" value={f.email} onChange={up("email")}/>
+            </div>
+            <select value={f.type} onChange={up("type")} style={{color:f.type?"#f0f0f0":"#555"}}>
+              <option value="" disabled>Project type</option>
+              {["Film","Commercial","Documentary","Music Video","Other"].map(c=><option key={c}>{c}</option>)}
+            </select>
+            <textarea placeholder="Tell me about your project..." value={f.message} onChange={up("message")}
+              rows={5} style={{resize:"vertical"}}/>
+            <button onClick={()=>setSent(true)} data-hover
+              style={{background:"#f0f0f0",color:"#060606",border:"none",padding:"14px",
+                borderRadius:8,fontSize:14,fontWeight:500,transition:"background 0.2s"}}
+              onMouseEnter={e=>e.currentTarget.style.background=G}
+              onMouseLeave={e=>e.currentTarget.style.background="#f0f0f0"}>
+              Send message
+            </button>
+          </div>
+      }
+
+      <div style={{borderTop:`1px solid ${B}`,marginTop:36,paddingTop:28,display:"flex",flexDirection:"column",gap:12}}>
+        {CONTACTS.map(([k,v])=>(
+          <div key={k} style={{display:"flex",justifyContent:"space-between",fontSize:13}}>
+            <span style={{color:"#333"}}>{k}</span>
+            <span style={{color:"#888"}}>{v}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/* ─── ADMIN PANEL ─── */
+function AdminPanel({projects, setProjects, setPage}){
+  const [authed,  setAuthed]  = useState(false);
+  const [pw,      setPw]      = useState("");
+  const [err,     setErr]     = useState(false);
+  const [editing, setEditing] = useState(null);
+  const [form,    setForm]    = useState({title:"",category:"Film",ytUrl:"",client:"",year:"",role:"",duration:"",desc:""});
+
+  /* ⚠️  Change this password before going live */
+  const PASS = "onowu2026";
+
+  const up  = k => e => setForm(f=>({...f,[k]:e.target.value}));
+  const ytId = getYTId(form.ytUrl||"");
+  const save = ()=>{
+    if(!form.title.trim()) return;
+    if(editing==="new"){ setProjects(ps=>[...ps,{...form,id:Date.now()}]); }
+    else { setProjects(ps=>ps.map(p=>p.id===editing?{...form,id:editing}:p)); }
+    setEditing(null);
+  };
+  const del       = id => setProjects(ps=>ps.filter(p=>p.id!==id));
+  const openEdit  = p  => { setForm({...p}); setEditing(p.id); };
+  const openNew   = ()  => { setForm({title:"",category:"Film",ytUrl:"",client:"",year:"",role:"",duration:"",desc:""}); setEditing("new"); };
+
+  if(!authed) return(
+    <div style={{padding:"60px 32px",maxWidth:380}}>
+      <p style={{fontSize:11,letterSpacing:"0.1em",color:"#444",textTransform:"uppercase",marginBottom:20}}>Admin access</p>
+      <input type="password" placeholder="Password" value={pw} onChange={e=>setPw(e.target.value)}
+        onKeyDown={e=>{ if(e.key==="Enter"){ pw===PASS?setAuthed(true):setErr(true); } }}
+        style={{marginBottom:10}}/>
+      {err && <p style={{fontSize:12,color:"#f87171",marginBottom:10}}>Incorrect password.</p>}
+      <button onClick={()=>{ pw===PASS?setAuthed(true):setErr(true); }}
+        style={{background:"#f0f0f0",color:"#060606",border:"none",padding:"10px",borderRadius:6,
+          fontSize:13,fontWeight:500,width:"100%"}}>
+        Unlock
+      </button>
+      <p style={{fontSize:11,color:"#333",marginTop:10,textAlign:"center"}}>Default password: onowu2026</p>
+    </div>
+  );
+
+  return(
+    <div style={{padding:"32px",animation:"fadeIn 0.4s ease"}}>
+      <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:24}}>
+        <div>
+          <p style={{fontSize:11,letterSpacing:"0.1em",color:"#444",textTransform:"uppercase",marginBottom:4}}>Manage projects</p>
+          <h2 style={{fontSize:18,fontWeight:500}}>{projects.length} project{projects.length!==1?"s":""}</h2>
+        </div>
+        <div style={{display:"flex",gap:8}}>
+          <button onClick={()=>setPage("home")}
+            style={{background:"none",border:`1px solid ${B}`,color:"#555",padding:"8px 16px",borderRadius:6,fontSize:12}}>
+            ← Back
+          </button>
+          <button onClick={openNew}
+            style={{background:G,color:"#060606",border:"none",padding:"8px 18px",borderRadius:6,fontSize:13,fontWeight:500}}>
+            + Add project
+          </button>
+        </div>
+      </div>
+
+      {editing && (
+        <div style={{background:"#111",border:`1px solid rgba(201,168,76,0.2)`,borderRadius:12,padding:"22px",marginBottom:24}}>
+          <h3 style={{fontSize:14,fontWeight:500,color:G,marginBottom:18}}>{editing==="new"?"New project":"Edit project"}</h3>
+          <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10,marginBottom:10}}>
+            <input placeholder="Project title *" value={form.title} onChange={up("title")}/>
+            <select value={form.category} onChange={up("category")}>
+              {["Film","Commercial","Documentary","Music Video","Other"].map(c=><option key={c}>{c}</option>)}
+            </select>
+          </div>
+          <input placeholder="YouTube unlisted URL (e.g. https://youtu.be/abc123)" value={form.ytUrl}
+            onChange={up("ytUrl")} style={{marginBottom:6}}/>
+          {ytId && <p style={{fontSize:11,color:"#4ade80",marginBottom:8}}>✓ Valid YouTube link — thumbnail auto-loaded</p>}
+          {ytId && (
+            <div style={{marginBottom:10,borderRadius:6,overflow:"hidden",width:180}}>
+              <img src={`https://img.youtube.com/vi/${ytId}/mqdefault.jpg`} alt="thumb"
+                style={{width:"100%",display:"block",opacity:0.7}}/>
+            </div>
+          )}
+          <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:10,marginBottom:10}}>
+            <input placeholder="Client" value={form.client} onChange={up("client")}/>
+            <input placeholder="Year" value={form.year} onChange={up("year")}/>
+            <input placeholder="Duration (e.g. 3:45)" value={form.duration} onChange={up("duration")}/>
+          </div>
+          <input placeholder="Your role (e.g. Director of Photography)" value={form.role}
+            onChange={up("role")} style={{marginBottom:10}}/>
+          <textarea placeholder="Short description of the project..." value={form.desc}
+            onChange={up("desc")} rows={3} style={{marginBottom:14,resize:"vertical"}}/>
+          <div style={{display:"flex",gap:8}}>
+            <button onClick={save}
+              style={{background:"#f0f0f0",color:"#060606",border:"none",padding:"9px 18px",borderRadius:6,fontSize:13,fontWeight:500}}>
+              Save project
+            </button>
+            <button onClick={()=>setEditing(null)}
+              style={{background:"none",border:`1px solid ${B}`,color:"#666",padding:"9px 18px",borderRadius:6,fontSize:13}}>
+              Cancel
+            </button>
+          </div>
+        </div>
+      )}
+
+      {projects.length===0 && !editing && (
+        <div style={{textAlign:"center",padding:"56px 0",color:"#333"}}>
+          <p style={{fontSize:14,marginBottom:6}}>No projects yet.</p>
+          <p style={{fontSize:12}}>Click "Add project" to get started.</p>
+        </div>
+      )}
+
+      <div style={{display:"flex",flexDirection:"column",gap:8}}>
+        {projects.map(p=>{
+          const tid = getYTId(p.ytUrl||"");
+          return(
+            <div key={p.id} style={{background:"#111",border:`1px solid ${B}`,borderRadius:10,
+              padding:"12px 14px",display:"flex",alignItems:"center",gap:12}}>
+              <div style={{width:68,height:46,borderRadius:6,overflow:"hidden",background:"#1a1a1a",flexShrink:0}}>
+                {tid
+                  ? <img src={`https://img.youtube.com/vi/${tid}/mqdefault.jpg`} alt=""
+                      style={{width:"100%",height:"100%",objectFit:"cover",opacity:0.6}}/>
+                  : <div style={{width:"100%",height:"100%",display:"flex",alignItems:"center",
+                      justifyContent:"center",fontSize:14,color:"#2a2a2a"}}>▶</div>
+                }
+              </div>
+              <div style={{flex:1,minWidth:0}}>
+                <p style={{fontSize:13,fontWeight:500,overflow:"hidden",textOverflow:"ellipsis",
+                  whiteSpace:"nowrap",marginBottom:4}}>{p.title}</p>
+                <Badge cat={p.category}/>
+              </div>
+              <div style={{display:"flex",gap:6,flexShrink:0}}>
+                <button onClick={()=>openEdit(p)}
+                  style={{background:"none",border:`1px solid ${B}`,color:"#777",padding:"5px 12px",borderRadius:6,fontSize:11}}>
+                  Edit
+                </button>
+                <button onClick={()=>del(p.id)}
+                  style={{background:"none",border:"1px solid rgba(248,113,113,0.2)",color:"#f87171",
+                    padding:"5px 12px",borderRadius:6,fontSize:11}}>
+                  Delete
+                </button>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+/* ─── HOME PAGE ─── */
+function HomePage({projects, setPage, onSelect}){
+  return(
+    <>
+      <Hero setPage={setPage}/>
+      <Ticker/>
+      <BTSSlideshow/>
+      <div style={{padding:"56px 32px 0"}}>
+        <div style={{display:"flex",justifyContent:"space-between",alignItems:"baseline",marginBottom:24}}>
+          <div>
+            <p style={{fontSize:11,letterSpacing:"0.1em",textTransform:"uppercase",color:"#444",marginBottom:6}}>Recent work</p>
+            <h2 style={{fontSize:22,fontWeight:500}}>Selected projects</h2>
+          </div>
+          <button onClick={()=>setPage("work")} data-hover
+            style={{background:"none",border:`1px solid ${B}`,color:"#555",padding:"8px 18px",
+              borderRadius:20,fontSize:12,transition:"all 0.2s"}}
+            onMouseEnter={e=>{e.currentTarget.style.color="#f0f0f0";e.currentTarget.style.borderColor="rgba(255,255,255,0.22)";}}
+            onMouseLeave={e=>{e.currentTarget.style.color="#555";e.currentTarget.style.borderColor=B;}}>
+            View all →
+          </button>
+        </div>
+        <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(270px,1fr))",gap:14,marginBottom:56}}>
+          {projects.slice(0,4).map((p,i)=>(
+            <div key={p.id} style={{animation:`fadeUp 0.6s ${i*0.08}s ease both`}}>
+              <ProjectCard project={p} onClick={onSelect}/>
+            </div>
+          ))}
+        </div>
+      </div>
+      <div className="cta-row" style={{borderTop:`1px solid ${B}`,padding:"48px 32px",
+        display:"flex",justifyContent:"space-between",alignItems:"center",flexWrap:"wrap",gap:20}}>
+        <div>
+          <p style={{fontSize:12,color:"#444",marginBottom:6,letterSpacing:"0.04em"}}>Available for new projects · 2025</p>
+          <p style={{fontSize:22,fontWeight:500}}>Let's build something great.</p>
+        </div>
+        <button onClick={()=>setPage("contact")} data-hover
+          style={{background:G,color:"#060606",border:"none",padding:"13px 28px",borderRadius:6,
+            fontSize:13,fontWeight:500,transition:"opacity 0.2s"}}
+          onMouseEnter={e=>e.currentTarget.style.opacity="0.8"}
+          onMouseLeave={e=>e.currentTarget.style.opacity="1"}>
+          Start a project
+        </button>
+      </div>
+    </>
+  );
+}
+
+/* ─── APP ─── */
+function App(){
+  const [projects, setProjects] = useState(INITIAL_PROJECTS);
+  const [page,     setPage]     = useState("home");
+  const [selected, setSelected] = useState(null);
+
+  const goTo     = p => { setSelected(null); setPage(p); window.scrollTo({top:0,behavior:"smooth"}); };
+  const onSelect = p => { setSelected(p); setPage("project"); window.scrollTo({top:0,behavior:"smooth"}); };
+
+  return(
+    <div style={{minHeight:"100vh",background:"#060606",color:"#f0f0f0"}}>
+      <h2 className="sr-only">Kester — Cinematographer & Editor portfolio</h2>
+      <Grain/>
+      <CustomCursor/>
+      <Nav page={page} setPage={goTo}/>
+
+      {page==="home"    && <HomePage projects={projects} setPage={goTo} onSelect={onSelect}/>}
+      {page==="work"    && <WorkPage projects={projects} onSelect={onSelect}/>}
+      {page==="project" && <VideoModal project={selected} onClose={()=>{ setSelected(null); setPage("work"); }}/>}
+      {page==="about"   && <AboutPage/>}
+      {page==="contact" && <ContactPage/>}
+      {page==="admin"   && <AdminPanel projects={projects} setProjects={setProjects} setPage={goTo}/>}
+
+      <footer style={{borderTop:`1px solid ${B}`,padding:"20px 32px",display:"flex",
+        justifyContent:"space-between",fontSize:11,color:"#252525",flexWrap:"wrap",gap:8,letterSpacing:"0.04em"}}>
+        <span>© Kester 2026</span>
+        <span>ENUGU, NIGERIA</span>
+      </footer>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App/>);
+</script>
+</body>
+</html>
