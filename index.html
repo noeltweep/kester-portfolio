@@ -52,22 +52,31 @@ const B = "rgba(255,255,255,0.07)";
 
 /* ─── BTS PHOTOS (replace URLs with your own photos) ─── */
 const BTS_PHOTOS = [
-  "https://images.unsplash.com/photo-1585016495481-8b4f1e6bc88e?w=900&q=80",
-  "https://images.unsplash.com/photo-1574717024653-61fd2cf4d44d?w=900&q=80",
-  "https://images.unsplash.com/photo-1516321497487-e288fb19713f?w=900&q=80",
-  "https://images.unsplash.com/photo-1478720568477-152d9b164e26?w=900&q=80",
-  "https://images.unsplash.com/photo-1533488765986-dfa2a9939acd?w=900&q=80",
-  "https://images.unsplash.com/photo-1524712245354-2c4e5e7121c0?w=900&q=80",
+  "https://i.ibb.co/BK603XKR/IMG-7492.jpg",
+  "https://i.ibb.co/v4MYpxXV/IMG-7491.jpg",
+  "https://i.ibb.co/SXckcsJV/IMG-7458.jpg",
+  "https://i.ibb.co/3ygsC60G/IMG-7471.jpg",
+  "https://i.ibb.co/DmyRr6h/IMG-7434.jpg",
+  "https://i.ibb.co/Fkys65QT/IMG-0359.jpg",
+  "https://res.cloudinary.com/dj55zs7g0/image/upload/f_auto,q_auto/IMG_0358_hz22n9",
+  "https://i.ibb.co/Ld3Nz2zq/IMG-0389.jpg",
+  "https://i.ibb.co/xq5HwVB4/IMG-7489.jpg",
+  "https://i.ibb.co/v67RGcjR/IMG-7470.jpg",
+
 ];
 
 /* ─── BTS CAPTIONS (match order above) ─── */
 const BTS_CAPTIONS = [
-  "On set — Lagos, 2024",
-  "Behind the lens — Abuja, 2023",
-  "Low-light setup — Port Harcourt, 2023",
-  "Golden hour — Lekki, 2024",
-  "Night shoot — Lagos Island, 2022",
-  "Pre-production — Enugu, 2022",
+  "On set — Enugu, 2026",
+  "Behind the lens — Enugu, 2026",
+  "Low-light setup — Enugu, 2026",
+  "Golden hour — Enugu, 2026",
+  "indoor shoot — Enugu, 2026",
+  "Pre-production — Enugu, 2026",
+  "2026",
+  "2026",
+  "2026",
+  "2026",
 ];
 
 /* ─── AWARDS TICKER ─── */
@@ -92,7 +101,7 @@ const CAT_STYLE = {
      Replace these with your own. For each project:
      - title:    Project name
      - category: "Film" | "Commercial" | "Documentary" | "Music Video" | "Other"
-     - ytUrl:    Paste your YouTube UNLISTED link here
+     - ytUrl:    Paste YouTube, Vimeo, Google Drive, or direct MP4 link here
      - client:   Client name
      - year:     "2024" etc.
      - role:     Your credit
@@ -101,16 +110,16 @@ const CAT_STYLE = {
 ─── */
 const INITIAL_PROJECTS = [
   {
-    id:1, title:"Echoes of Lagos", category:"Film",
-    ytUrl:"https://www.youtube.com/watch?v=dQw4w9WgXcQ",
-    client:"Nile Films", year:"2024", role:"Director of Photography",
-    duration:"12 min", desc:"A short film tracing three musicians across Lagos over a single night. Shot entirely on anamorphic lenses to capture the cinematic soul of the city."
+    id:1, title:"Styling", category:"short",
+    ytUrl:"https://youtube.com/shorts/Kl5NoYkEWJM",
+    client:"Kene", year:"2025", role:"Editor",
+    duration:"0:07", desc:"A short video edit of a stylist. Shot entirely on iPhone."
   },
   {
-    id:2, title:"MTN — Connect campaign", category:"Commercial",
-    ytUrl:"https://www.youtube.com/watch?v=dQw4w9WgXcQ",
-    client:"MTN Nigeria", year:"2024", role:"DP & Editor",
-    duration:"0:58", desc:"Nationwide brand campaign celebrating human connection. Filmed across five Nigerian cities in seven days."
+    id:2, title:"Mike's Salon", category:"Commercial",
+    ytUrl:"https://drive.google.com/file/d/1979nQOxWJlX6ntdg7sauIEeiD2PP4o4u/view?usp=sharing",
+    client:"Mike", year:"2026", role:"DP & Editor",
+    duration:"0:58", desc:"A short video edit of Mike's salon. Shot entirely on iPhone"
   },
   {
     id:3, title:"The craftsmen", category:"Documentary",
@@ -139,12 +148,60 @@ const INITIAL_PROJECTS = [
 ];
 
 /* ─── HELPERS ─── */
-function getYTId(url){
+function getVideoInfo(url){
+  if(!url) return { type:"", id:"", embed:"", thumb:"" };
   try{
-    const u = new URL(url);
-    if(u.hostname.includes("youtu.be")) return u.pathname.slice(1).split("?")[0];
-    return u.searchParams.get("v") || "";
-  } catch { return ""; }
+    const u = new URL(url.trim());
+    const host = u.hostname.replace("www.","");
+
+    // YouTube: supports youtube.com/watch?v=, youtu.be/, shorts/, embed/
+    if(host.includes("youtube.com") || host.includes("youtu.be")){
+      let id = "";
+      if(host.includes("youtu.be")) id = u.pathname.split("/").filter(Boolean)[0] || "";
+      else if(u.pathname.startsWith("/shorts/")) id = u.pathname.split("/")[2] || "";
+      else if(u.pathname.startsWith("/embed/")) id = u.pathname.split("/")[2] || "";
+      else id = u.searchParams.get("v") || "";
+      return id ? {
+        type:"youtube", id,
+        embed:`https://www.youtube-nocookie.com/embed/${id}?rel=0&modestbranding=1&playsinline=1`,
+        thumb:`https://img.youtube.com/vi/${id}/mqdefault.jpg`
+      } : { type:"", id:"", embed:"", thumb:"" };
+    }
+
+    // Vimeo: supports vimeo.com/123456789 and player.vimeo.com/video/123456789
+    if(host.includes("vimeo.com")){
+      const parts = u.pathname.split("/").filter(Boolean);
+      const id = parts[0] === "video" ? parts[1] : parts[0];
+      return id ? {
+        type:"vimeo", id,
+        embed:`https://player.vimeo.com/video/${id}`,
+        thumb:""
+      } : { type:"", id:"", embed:"", thumb:"" };
+    }
+
+    // Google Drive: supports /file/d/FILE_ID/view, open?id=FILE_ID, uc?id=FILE_ID
+    if(host.includes("drive.google.com")){
+      const parts = u.pathname.split("/").filter(Boolean);
+      let id = "";
+      const dIndex = parts.indexOf("d");
+      if(dIndex !== -1 && parts[dIndex+1]) id = parts[dIndex+1];
+      if(!id) id = u.searchParams.get("id") || "";
+      return id ? {
+        type:"drive", id,
+        embed:`https://drive.google.com/file/d/${id}/preview`,
+        thumb:`https://drive.google.com/thumbnail?id=${id}&sz=w640`
+      } : { type:"", id:"", embed:"", thumb:"" };
+    }
+
+    // Direct MP4/WebM link fallback
+    if(/\.(mp4|webm|ogg)(\?.*)?$/i.test(u.href)){
+      return { type:"direct", id:u.href, embed:u.href, thumb:"" };
+    }
+
+    return { type:"", id:"", embed:"", thumb:"" };
+  } catch {
+    return { type:"", id:"", embed:"", thumb:"" };
+  }
 }
 
 function Badge({cat}){
@@ -279,23 +336,7 @@ function Hero({setPage}){
             transition:"transform 0.6s ease",filter:"blur(60px)"}}/>
         ))}
 
-        {/* floating image panel */}
-        <div className="hero-image-float" style={{position:"absolute",right:"7%",top:"15%",width:380,height:280,
-          borderRadius:12,overflow:"hidden",
-          transform:`perspective(900px) rotateY(${mp.x*-6}deg) rotateX(${mp.y*4}deg)`,
-          transition:"transform 0.4s ease",border:`1px solid rgba(255,255,255,0.08)`}}>
-          <img src={BTS_PHOTOS[0]} alt="on set" style={{width:"100%",height:"100%",objectFit:"cover",opacity:0.35,filter:"saturate(0.6)"}}/>
-          <div style={{position:"absolute",inset:0,background:"linear-gradient(135deg,rgba(6,6,6,0.5),transparent)"}}/>
-          <div style={{position:"absolute",bottom:12,left:14,fontSize:10,color:"rgba(255,255,255,0.3)",letterSpacing:"0.08em"}}>BEHIND THE LENS</div>
-        </div>
 
-        {/* small secondary float */}
-        <div className="hero-image-float" style={{position:"absolute",right:"5%",top:"63%",width:160,height:110,
-          borderRadius:8,overflow:"hidden",
-          transform:`perspective(900px) rotateY(${mp.x*-4}deg) rotateX(${mp.y*3}deg)`,
-          transition:"transform 0.5s ease",border:`1px solid rgba(255,255,255,0.06)`}}>
-          <img src={BTS_PHOTOS[2]} alt="" style={{width:"100%",height:"100%",objectFit:"cover",opacity:0.25,filter:"saturate(0.5)"}}/>
-        </div>
       </div>
 
       {/* text */}
@@ -399,15 +440,16 @@ function BTSSlideshow(){
         </div>
       </div>
 
-      <div className="bts-grid" style={{display:"grid",gridTemplateColumns:"2fr 1fr",gap:12,height:400}}>
+      <div className="bts-grid" style={{display:"grid",gridTemplateColumns:"2fr 1fr",gap:12,height:460,maxHeight:460}}>
         {/* main */}
-        <div style={{position:"relative",borderRadius:12,overflow:"hidden",background:"#111"}}>
+        <div style={{position:"relative",borderRadius:12,overflow:"hidden",background:"#0a0a0a",height:"100%",maxHeight:460}}>
           <img src={BTS_PHOTOS[cur]} alt={BTS_CAPTIONS[cur]}
-            style={{width:"100%",height:"100%",objectFit:"cover",opacity:fade?0:0.75,
-              transition:"opacity 0.4s",filter:"saturate(0.7)"}}/>
-          <div style={{position:"absolute",inset:0,background:"linear-gradient(to top,rgba(6,6,6,0.7) 0%,transparent 55%)"}}/>
+            style={{position:"absolute",inset:0,width:"100%",height:"100%",objectFit:"contain",objectPosition:"center",
+              opacity:fade?0:1,transition:"opacity 0.4s"}}/>
+          <div style={{position:"absolute",bottom:0,left:0,right:0,height:"60px",
+            background:"linear-gradient(to top,rgba(6,6,6,0.6) 0%,transparent 100%)",pointerEvents:"none"}}/>
           <div style={{position:"absolute",bottom:18,left:20}}>
-            <p style={{fontSize:12,color:"rgba(255,255,255,0.55)",letterSpacing:"0.06em"}}>{BTS_CAPTIONS[cur]}</p>
+            <p style={{fontSize:12,color:"rgba(255,255,255,0.85)",letterSpacing:"0.06em"}}>{BTS_CAPTIONS[cur]}</p>
           </div>
           <div style={{position:"absolute",top:16,right:16,width:38,height:38,borderRadius:"50%",
             border:"1px solid rgba(255,255,255,0.15)",display:"flex",alignItems:"center",
@@ -418,16 +460,16 @@ function BTSSlideshow(){
         </div>
 
         {/* side */}
-        <div className="bts-side" style={{display:"flex",flexDirection:"column",gap:12}}>
+        <div className="bts-side" style={{display:"flex",flexDirection:"column",gap:12,height:"100%",maxHeight:460}}>
           {[1,2].map(off=>{
             const idx=(cur+off)%BTS_PHOTOS.length;
             return(
               <div key={idx} onClick={()=>go(idx)} data-hover
-                style={{flex:1,borderRadius:10,overflow:"hidden",background:"#111",position:"relative",cursor:"pointer"}}>
-                <img src={BTS_PHOTOS[idx]} alt="" style={{width:"100%",height:"100%",objectFit:"cover",
-                  opacity:0.4,transition:"opacity 0.3s",filter:"saturate(0.5)"}}
-                  onMouseEnter={e=>e.currentTarget.style.opacity="0.65"}
-                  onMouseLeave={e=>e.currentTarget.style.opacity="0.4"}/>
+                style={{flex:1,borderRadius:10,overflow:"hidden",background:"#0a0a0a",position:"relative",cursor:"pointer",minHeight:0}}>
+                <img src={BTS_PHOTOS[idx]} alt="" style={{position:"absolute",inset:0,width:"100%",height:"100%",
+                  objectFit:"contain",objectPosition:"center",opacity:1,transition:"opacity 0.3s"}}
+                  onMouseEnter={e=>e.currentTarget.style.opacity="0.75"}
+                  onMouseLeave={e=>e.currentTarget.style.opacity="1"}/>
               </div>
             );
           })}
@@ -442,8 +484,8 @@ function ProjectCard({project, onClick}){
   const [hov,  setHov]  = useState(false);
   const [tx,   setTx]   = useState(0);
   const [ty,   setTy]   = useState(0);
-  const ytId  = getYTId(project.ytUrl||"");
-  const thumb = ytId ? `https://img.youtube.com/vi/${ytId}/mqdefault.jpg` : null;
+  const video = getVideoInfo(project.ytUrl||"");
+  const thumb = video.thumb;
 
   const onMove = e=>{
     const r = e.currentTarget.getBoundingClientRect();
@@ -466,8 +508,8 @@ function ProjectCard({project, onClick}){
         {thumb
           ? <img src={thumb} alt={project.title}
               style={{position:"absolute",inset:0,width:"100%",height:"100%",objectFit:"cover",
-                opacity:hov?0.8:0.5,transition:"opacity 0.3s,transform 0.4s",
-                transform:hov?"scale(1.06)":"scale(1)",filter:"saturate(0.7)"}}/>
+                opacity:hov?1:0.85,transition:"opacity 0.3s,transform 0.4s",
+                transform:hov?"scale(1.06)":"scale(1)"}}/>
           : <div style={{position:"absolute",inset:0,display:"flex",alignItems:"center",justifyContent:"center"}}>
               <span style={{fontSize:24,color:"#2a2a2a"}}>▶</span>
             </div>
@@ -538,7 +580,7 @@ function WorkPage({projects, onSelect}){
 /* ─── VIDEO MODAL ─── */
 function VideoModal({project, onClose}){
   if(!project) return null;
-  const ytId = getYTId(project.ytUrl||"");
+  const video = getVideoInfo(project.ytUrl||"");
   return(
     <div style={{padding:"32px",maxWidth:860,margin:"0 auto",animation:"slideIn 0.35s ease"}}>
       <button onClick={onClose} data-hover
@@ -551,15 +593,19 @@ function VideoModal({project, onClose}){
 
       <div style={{borderRadius:14,overflow:"hidden",marginBottom:24,background:"#111",
         position:"relative",paddingBottom:"56.25%"}}>
-        {ytId
-          ? <iframe src={`https://www.youtube.com/embed/${ytId}`}
-              style={{position:"absolute",inset:0,width:"100%",height:"100%",border:"none"}}
-              allow="autoplay;fullscreen" allowFullScreen title={project.title}/>
-          : <div style={{position:"absolute",inset:0,display:"flex",alignItems:"center",
-              justifyContent:"center",flexDirection:"column",gap:8}}>
-              <p style={{color:"#444",fontSize:14}}>No YouTube link added yet.</p>
-              <p style={{color:"#333",fontSize:12}}>Add one in the Manage panel.</p>
-            </div>
+        {video.type === "direct"
+          ? <video src={video.embed} controls playsInline
+              style={{position:"absolute",inset:0,width:"100%",height:"100%",border:"none",background:"#000"}}
+              title={project.title}/>
+          : video.embed
+            ? <iframe src={video.embed}
+                style={{position:"absolute",inset:0,width:"100%",height:"100%",border:"none"}}
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen" referrerPolicy="strict-origin-when-cross-origin" allowFullScreen title={project.title}/>
+            : <div style={{position:"absolute",inset:0,display:"flex",alignItems:"center",
+                justifyContent:"center",flexDirection:"column",gap:8}}>
+                <p style={{color:"#444",fontSize:14}}>No playable video link added yet.</p>
+                <p style={{color:"#333",fontSize:12}}>Add YouTube, Vimeo, Google Drive, or direct MP4 link in Manage.</p>
+              </div>
         }
       </div>
 
@@ -603,7 +649,7 @@ function AboutPage(){
             border:`1px solid ${B}`,background:"#1a1a1a"}}>
             {/* Replace this with your own photo */}
             <img src={BTS_PHOTOS[4]} alt="Kester visuals"
-              style={{width:"100%",height:"100%",objectFit:"cover",filter:"saturate(0.5)",opacity:0.8}}/>
+              style={{width:"100%",height:"100%",objectFit:"cover"}}/>
           </div>
           <h2 style={{fontSize:24,fontWeight:500,marginBottom:6}}>Kester Visuals</h2>
           <p style={{fontSize:13,color:G,marginBottom:16,letterSpacing:"0.04em"}}>Cinematographer · Editor · Colorist</p>
@@ -737,7 +783,7 @@ function AdminPanel({projects, setProjects, setPage}){
   const PASS = "onowu2026";
 
   const up  = k => e => setForm(f=>({...f,[k]:e.target.value}));
-  const ytId = getYTId(form.ytUrl||"");
+  const video = getVideoInfo(form.ytUrl||"");
   const save = ()=>{
     if(!form.title.trim()) return;
     if(editing==="new"){ setProjects(ps=>[...ps,{...form,id:Date.now()}]); }
@@ -760,7 +806,7 @@ function AdminPanel({projects, setProjects, setPage}){
           fontSize:13,fontWeight:500,width:"100%"}}>
         Unlock
       </button>
-      <p style={{fontSize:11,color:"#333",marginTop:10,textAlign:"center"}}>Default password: onowu2026</p>
+      
     </div>
   );
 
@@ -792,12 +838,13 @@ function AdminPanel({projects, setProjects, setPage}){
               {["Film","Commercial","Documentary","Music Video","Other"].map(c=><option key={c}>{c}</option>)}
             </select>
           </div>
-          <input placeholder="YouTube unlisted URL (e.g. https://youtu.be/abc123)" value={form.ytUrl}
+          <input placeholder="Video URL: YouTube, Vimeo, Google Drive, or direct MP4" value={form.ytUrl}
             onChange={up("ytUrl")} style={{marginBottom:6}}/>
-          {ytId && <p style={{fontSize:11,color:"#4ade80",marginBottom:8}}>✓ Valid YouTube link — thumbnail auto-loaded</p>}
-          {ytId && (
-            <div style={{marginBottom:10,borderRadius:6,overflow:"hidden",width:180}}>
-              <img src={`https://img.youtube.com/vi/${ytId}/mqdefault.jpg`} alt="thumb"
+          {video.type && <p style={{fontSize:11,color:"#4ade80",marginBottom:8}}>✓ Valid {video.type === "drive" ? "Google Drive" : video.type} link detected</p>}
+          {form.ytUrl && !video.type && <p style={{fontSize:11,color:"#fbbf24",marginBottom:8}}>This link is not recognized yet. Use YouTube, Vimeo, Google Drive file link, or direct MP4.</p>}
+          {video.thumb && (
+            <div style={{marginBottom:10,borderRadius:6,overflow:"hidden",width:180,background:"#1a1a1a"}}>
+              <img src={video.thumb} alt="thumb"
                 style={{width:"100%",display:"block",opacity:0.7}}/>
             </div>
           )}
@@ -832,13 +879,13 @@ function AdminPanel({projects, setProjects, setPage}){
 
       <div style={{display:"flex",flexDirection:"column",gap:8}}>
         {projects.map(p=>{
-          const tid = getYTId(p.ytUrl||"");
+          const video = getVideoInfo(p.ytUrl||"");
           return(
             <div key={p.id} style={{background:"#111",border:`1px solid ${B}`,borderRadius:10,
               padding:"12px 14px",display:"flex",alignItems:"center",gap:12}}>
               <div style={{width:68,height:46,borderRadius:6,overflow:"hidden",background:"#1a1a1a",flexShrink:0}}>
-                {tid
-                  ? <img src={`https://img.youtube.com/vi/${tid}/mqdefault.jpg`} alt=""
+                {video.thumb
+                  ? <img src={video.thumb} alt=""
                       style={{width:"100%",height:"100%",objectFit:"cover",opacity:0.6}}/>
                   : <div style={{width:"100%",height:"100%",display:"flex",alignItems:"center",
                       justifyContent:"center",fontSize:14,color:"#2a2a2a"}}>▶</div>
